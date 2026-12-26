@@ -318,7 +318,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 <div class="detail-hero">
   <div><div class="eyebrow" id="detailKicker">R0 · 模板发现与资料入口</div><h1 id="detailTitle">先选对模板，再决定要补什么资料</h1><p id="detailLead">当前帐号、选题和真实目录一起参与推荐。先从模板库完成选择，再进入资料核验、矩阵确认、生成、恢复和反馈。</p></div>
-  <span class="version-badge">R0-R5 · 统一页面级视觉原型 v0.3</span>
+  <span class="version-badge">R0-R5 · 统一页面级视觉原型 v0.4 · 生产适配</span>
 </div>
 <nav class="detail-journey" aria-label="R0 到 R5 统一页面路径">
   <button class="detail-step" type="button" data-detail-stage="R0"><b>R0</b><span>发现</span></button><span class="detail-arrow">→</span>
@@ -735,6 +735,8 @@ function startUnifiedFlow(initialStage) {
     R5: { kicker: 'R5 · 效果回流与推荐校准', title: '效果回流，改变下一次推荐', lead: '把同一模板版本的发布结果、人工反馈和推荐建议写回任务，形成下一次选择依据。', output: 'effectId、metrics、recommendationDelta' },
   };
   let state = readState();
+  // v0.4 不再把旧版本地演示回执当成生产任务，保留 R0-R2 核验结果并要求重新创建真实任务。
+  if (state.request && !state.productionTaskId) { state.request = false; state.recovery = false; state.callback = 'waiting'; state.feedback = false; state.events = state.events.filter(event => !['R3', 'R4', 'R5'].includes(event.label)); save(); }
   function readState() { let saved = {}; try { saved = JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch (error) {} const filters = saved.r0Filters && typeof saved.r0Filters === 'object' ? saved.r0Filters : {}; return { selectedKey: saved.selectedKey || initialKey, maxReached: Number.isFinite(saved.maxReached) ? saved.maxReached : 0, evidence: !!saved.evidence, matrix: !!saved.matrix, matrixChecks: saved.matrixChecks || {}, evidenceViews: saved.evidenceViews || {}, request: !!saved.request, productionTaskId: saved.productionTaskId || '', productionBatchId: saved.productionBatchId || '', productionStatus: saved.productionStatus || '', productionTask: saved.productionTask || null, productionEffect: saved.productionEffect || null, productionAccountId: saved.productionAccountId || '', productionAccountName: saved.productionAccountName || '', productionApiPhase: saved.productionApiPhase || (production?.getSessionState?.().phase || 'login-required'), productionApiDetail: saved.productionApiDetail || (production?.getSessionState?.().detail || '等待生产登录'), recovery: !!saved.recovery, feedback: !!saved.feedback, feedbackNote: saved.feedbackNote || '', feedbackQuality: saved.feedbackQuality || 'usable', directory: saved.directory || 'ready', callback: saved.callback || 'waiting', r0Filters: { query: typeof filters.query === 'string' ? filters.query : '', category: filters.category || 'all', format: filters.format || 'all' }, events: Array.isArray(saved.events) ? saved.events : [] }; }
   function save() { try { localStorage.setItem(storeKey, JSON.stringify(state)); } catch (error) {} }
   function productionStatusLabel() { const phase = state.productionApiPhase; if (phase === 'connected') return '已连接生产接口'; if (phase === 'requesting') return '正在请求生产接口'; if (phase === 'error') return '生产接口错误'; return '等待生产登录'; }
